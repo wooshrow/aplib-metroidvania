@@ -16,16 +16,16 @@ namespace Tests.AplibTests
     /// <summary>
     /// Simple test to verify that the TransformPathfinderAction2D is working. 
     /// </summary>
-    public class PathfinderActionTest
+    public class OLD_PathfinderActionTest
     {
         [UnityTest]
         public IEnumerator PerformPathfinderActionTest()
         {
             // Arrange
-            SimpleTestBeliefSet beliefSet = new();
+            MetroidtBeliefSet beliefSet = new();
 
             // This action cannot move upwards! It is for walking, not jumping.
-            TransformPathfinderAction2D<SimpleTestBeliefSet> move = new(
+            TransformPathfinderAction2D<MetroidtBeliefSet> move = new(
                 beliefSet =>
                 {
                     GameObject player = beliefSet.Player;
@@ -35,10 +35,10 @@ namespace Tests.AplibTests
                 1f
             );
     
-            PrimitiveTactic<SimpleTestBeliefSet> moveTowardsTargetTactic = new(move);
+            PrimitiveTactic<MetroidtBeliefSet> moveTowardsTargetTactic = new(move);
 
             // Create a desire for the agent to reach the target position.
-            Goal<SimpleTestBeliefSet> reachTargetGoal = new(
+            Goal<MetroidtBeliefSet> reachTargetGoal = new(
                 moveTowardsTargetTactic,
                 beliefSet =>
                 {
@@ -48,12 +48,12 @@ namespace Tests.AplibTests
                     return Vector2.Distance(playerPosition, targetPosition) < 1f;
                 }
             );
-            PrimitiveGoalStructure<SimpleTestBeliefSet> reachTargetGoalStructure = new(reachTargetGoal);
-            RepeatGoalStructure<SimpleTestBeliefSet> repeat = new(reachTargetGoalStructure);
-            DesireSet<SimpleTestBeliefSet> desireSet = new(repeat);
+            PrimitiveGoalStructure<MetroidtBeliefSet> reachTargetGoalStructure = new(reachTargetGoal);
+            RepeatGoalStructure<MetroidtBeliefSet> repeat = new(reachTargetGoalStructure);
+            DesireSet<MetroidtBeliefSet> desireSet = new(repeat);
 
             // Setup the agent with the belief set and desire set and initialize the test runner.
-            BdiAgent<SimpleTestBeliefSet> agent = new(beliefSet, desireSet);
+            BdiAgent<MetroidtBeliefSet> agent = new(beliefSet, desireSet);
             AplibRunner testRunner = new(agent);
 
             // Act

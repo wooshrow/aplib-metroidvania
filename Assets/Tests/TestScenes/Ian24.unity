@@ -9364,6 +9364,10 @@ MonoBehaviour:
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
+  useGridObservations: 0
+  observationGridSize: 14
+  observationGridCellRadius: 0.3
+  drawObservationGrid: 0
   fallHeight: -8
   playerHeight: 0.28
 --- !u!1 &8153216895346738224

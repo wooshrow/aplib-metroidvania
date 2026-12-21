@@ -16,6 +16,10 @@ using Aplib.Integrations.Unity;
 
 namespace Tests.AplibTests
 {
+    /// <summary>
+    /// A test showing the use of tactic and goal (aplib) to do a programatic
+    /// play test.
+    /// </summary>
     public class MovementTest
     {
         [UnityTest]
@@ -23,27 +27,14 @@ namespace Tests.AplibTests
         {
             // Arrange
             InputGenerator inputGenerator = InputGenerator.instance;
-            SimpleTestBeliefSet beliefSet = new();
+            MetroidtBeliefSet beliefSet = new();
 
             // Create an intent for the agent that moves the agent towards the target position.
-            Action<SimpleTestBeliefSet> move = new(
-                beliefSet =>
-                {
-                    GameObject player = beliefSet.Player;
-                    Vector2 playerPosition = player.transform.position;
-                    Vector2 targetPosition = beliefSet.TargetPosition;
-                    Vector2 direction = (targetPosition - playerPosition).normalized;
-                    inputGenerator.MoveTowards(direction);
-                }
-            );
-
-            Action<SimpleTestBeliefSet> stopMovement = new(
-                beliefSet => inputGenerator.ReleaseMovement()
-            );
-    
-            PrimitiveTactic<SimpleTestBeliefSet> startMovementTactic = new(move);
-
-            bool hasReachedTargetGuard(SimpleTestBeliefSet beliefSet)
+            Action<MetroidtBeliefSet> move = MetroidBDILib.MoveToRedTarget(inputGenerator);
+            // and an intent to stop moving
+            Action<MetroidtBeliefSet> stopMovement = MetroidBDILib.StopMovement(inputGenerator);
+            
+            bool hasReachedTarget(MetroidtBeliefSet beliefSet)
             {
                 GameObject player = beliefSet.Player;
                 Vector2 playerPosition = player.transform.position;
@@ -51,26 +42,22 @@ namespace Tests.AplibTests
                 return Vector2.Distance(playerPosition, targetPosition) < 1f;
             }
 
-            PrimitiveTactic<SimpleTestBeliefSet> stopMovementTactic = new(stopMovement, hasReachedTargetGuard);
-            FirstOfTactic<SimpleTestBeliefSet> moveTactic = new(startMovementTactic, stopMovementTactic);
+            FirstOfTactic<MetroidtBeliefSet> moveTactic = new(
+                // guarded tactic:
+                new PrimitiveTactic<MetroidtBeliefSet>(stopMovement,hasReachedTarget),
+                // unguarded tactic:
+                new PrimitiveTactic<MetroidtBeliefSet>(move));
 
             // Create a desire for the agent to reach the target position.
-            Goal<SimpleTestBeliefSet> reachTargetGoal = new(
+            Goal<MetroidtBeliefSet> reachTargetGoal = new(
                 moveTactic,
-                beliefSet =>
-                {
-                    GameObject player = beliefSet.Player;
-                    Vector2 playerPosition = player.transform.position;
-                    Vector2 targetPosition = beliefSet.TargetPosition;
-                    return Vector2.Distance(playerPosition, targetPosition) < 1f;
-                }
+                beliefSet => hasReachedTarget(beliefSet)
             );
-            PrimitiveGoalStructure<SimpleTestBeliefSet> reachTargetGoalStructure = new(reachTargetGoal);
-            RepeatGoalStructure<SimpleTestBeliefSet> repeat = new(reachTargetGoalStructure);
-            DesireSet<SimpleTestBeliefSet> desireSet = new(repeat);
+            PrimitiveGoalStructure<MetroidtBeliefSet> reachTargetGoal_ = new(reachTargetGoal);
+            DesireSet<MetroidtBeliefSet> desireSet = new(reachTargetGoal_);
 
             // Setup the agent with the belief set and desire set and initialize the test runner.
-            BdiAgent<SimpleTestBeliefSet> agent = new(beliefSet, desireSet);
+            BdiAgent<MetroidtBeliefSet> agent = new(beliefSet, desireSet);
             AplibRunner testRunner = new(agent);
 
             // Act
