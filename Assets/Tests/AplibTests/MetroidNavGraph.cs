@@ -118,8 +118,6 @@ namespace Tests.AplibTests
             return n1.DistSq(n2);
         }
         
-        private (NavNode2D, NavNode2D, List<NavNode2D>)? _cachedPath = null ;
-
         /// <summary>
         /// Find a node near to the given position. It is a nide whose distance is
         /// less than the given epsilon.
@@ -139,34 +137,16 @@ namespace Tests.AplibTests
             return null;
         }
 
-        public List<NavNode2D> CalculatePath(Vector3 p, Vector3 q, float epsilon, bool useCacheIfPossible = true)
+        
+        public List<NavNode2D> CalculatePath(Vector3 p, Vector3 q, float epsilon)
         {
             NavNode2D src = GetNearNode(p.x, p.y, p.z, epsilon);
             if (src == null) return null;
             NavNode2D dst = GetNearNode(q.x, q.y, q.z, epsilon);
             if (dst == null) return null;
-            return CalculatePath(src,dst,useCacheIfPossible);
+            return ((NavGraph<NavNode2D>) this). CalculatePath(src,dst);
         }
-
         
-        /// <summary>
-        /// Calculate a path from src to dst node. 
-        /// </summary>
-        public List<NavNode2D> CalculatePath(NavNode2D src, NavNode2D dst, bool useCacheIfPossible = true)
-        {
-            if (useCacheIfPossible && _cachedPath.HasValue)
-            {
-                if (_cachedPath.Value.Item1.Equals(src) && _cachedPath.Value.Item2.Equals(dst))
-                {
-                    return _cachedPath.Value.Item3;
-                }
-            }
-
-            List<NavNode2D> path = CalculatePath(src, dst);
-            _cachedPath = (src,dst,path);
-            return path;
-        }
-
         public void DebugDraw()
         {
             foreach (var p in Platforms)
