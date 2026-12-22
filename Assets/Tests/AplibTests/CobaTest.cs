@@ -26,23 +26,22 @@ namespace Tests.AplibTests
 
             List<NavNode2D> path = null;
             bool impossible = false;
-            int k = 0;
+            //int k = 0;
             
             Action<MetroidtBeliefSet> alpha = new (beliefSet =>
             {
                 GameObject player = beliefSet.Player;
                 Collider2D playerCollider = player.GetComponent<Collider2D>();
                 Bounds bounds = playerCollider.bounds;
-                //Vector3 p = player.transform.position;
-                // feet position
+                // the player's feet position
                 Vector3 p = new(bounds.center.x, bounds.min.y, 0);
-                k++;
+                //k++;
                 if (path == null)
                 {
                     path = navGraph.CalculatePath(p, destination, epsilon);
                     if (path == null)
                     {   // there is no path to the destination
-                        Debug.Log(">>> No path found, k=" + k);
+                        //Debug.Log(">>> No path found, k=" + k);
                         impossible = true;
                         return;
                     }
@@ -76,11 +75,65 @@ namespace Tests.AplibTests
             return tactic;
         }
 
+
+        public static PrimitiveTactic<MetroidtBeliefSet> Jump(InputGenerator inputGenerator,
+            Vector3 destination,
+            float epsilon
+        )
+        {
+            bool aboveTarget = false;
+            bool jumpStarted = false;
+
+            Action<MetroidtBeliefSet> alpha = new(beliefSet =>
+            {
+                if (aboveTarget)
+                {
+                    // if already above the target, do nothing
+                    return;
+                }
+
+                GameObject player = beliefSet.Player;
+                Collider2D playerCollider = player.GetComponent<Collider2D>();
+                Bounds bounds = playerCollider.bounds;
+                // the player's feet position
+                Vector3 p = new(bounds.center.x, bounds.min.y, 0);
+                float d = p.x - destination.x;
+                float dsq = d * d;
+                if (dsq < epsilon)
+                {
+                    Debug.Log(">>> above target");
+                    aboveTarget = true;
+                    inputGenerator.ReleaseMovement();
+                    inputGenerator.ReleaseJump();
+                    return;
+                }
+
+                Vector2 p_ = p;
+                Vector2 q_ = destination;
+                Vector2 direction = (q_ - p_).normalized;
+                inputGenerator.MoveTowards(direction);
+                inputGenerator.HoldJump();
+            });
+                
+            PrimitiveTactic<MetroidtBeliefSet> tactic = new(alpha);
+            return tactic ;
+        }
+        
+
         [SetUp]
         public void SetUp()
         {
             Debug.Log("Starting test MovementTest");
             SceneManager.LoadScene("SimpleTestScene");
+            
+            // Reset the input generator here! It has a static state, which is kept by Unity
+            // between test-runs (even after this test class closes). This is Unity bad quirk :(
+            // Recommendation is to refactor so that we don't rely on static states anymore.
+            // But this is something for another time; TODO.
+            InputGenerator inputGenerator = InputGenerator.instance;
+            inputGenerator.ReleaseMovement();
+            inputGenerator.ReleaseJump();
+            inputGenerator.ClearInputActions();
         }
 
         [UnityTest]
@@ -92,6 +145,8 @@ namespace Tests.AplibTests
             
             // Arrange
             InputGenerator inputGenerator = InputGenerator.instance;
+            //inputGenerator.EnableDebugPrints();
+            
             MetroidtBeliefSet beliefSet = new();
 
             bool hasReachedTarget(MetroidtBeliefSet beliefSet)
@@ -111,7 +166,9 @@ namespace Tests.AplibTests
                 
             FirstOfTactic<MetroidtBeliefSet> navigateTac = new(
                 stopMoveTac, 
-                baseNavigateTac);
+                //baseNavigateTac
+                Jump(inputGenerator,destination,0.1f)
+                );
 
             // Create a desire for the agent to reach the target position.
             Goal<MetroidtBeliefSet> reachTargetGoal = new(
@@ -128,9 +185,8 @@ namespace Tests.AplibTests
             // Act
             yield return testRunner.Test();
             
-            
             //yield return new WaitForSeconds(20.0f);
-            
         }
+
     }
 }

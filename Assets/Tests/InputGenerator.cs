@@ -21,6 +21,11 @@ public class InputGenerator : Singleton<InputGenerator>
         InputReader.instance.InputDisabled = disable;
     }
 
+    public void ClearInputActions()
+    {
+        InputReader.instance.ClearInputActions();
+    }
+
     public void EnableDebugPrints()
     {
         doPrintDebug = true;

@@ -201,6 +201,11 @@ namespace Metroidvania.InputSystem
             }
         }
 
+        public void ClearInputActions()
+        {
+            testableInputActions.Clear();
+        }
+
         /// <summary>
         /// Holds until released by Release()
         /// </summary>

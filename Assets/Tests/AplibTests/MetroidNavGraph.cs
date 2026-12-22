@@ -189,7 +189,7 @@ namespace Tests.AplibTests
                     
                     if (isOccupied)
                     {
-                        Debug.Log(">> occupied tile: " + cell_);
+                        //Debug.Log(">> occupied tile: " + cell_);
                         MetroidTestUtils.DebugDraw2DSquare(cell_, 1, Color.red, float.PositiveInfinity);
                     }
                     if (isWalkable)

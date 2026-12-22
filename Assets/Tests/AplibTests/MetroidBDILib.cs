@@ -42,7 +42,11 @@ namespace Tests.AplibTests
 
         public static Action<MetroidtBeliefSet> StopMovement(InputGenerator inputGenerator)
         {
-            return new Action<MetroidtBeliefSet>(beliefSet => inputGenerator.ReleaseMovement() );
+            return new Action<MetroidtBeliefSet>(beliefSet =>
+            {
+                inputGenerator.ReleaseMovement();
+                inputGenerator.ReleaseJump();
+            });
         }
 
     }
