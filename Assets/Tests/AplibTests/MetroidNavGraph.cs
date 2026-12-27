@@ -281,6 +281,8 @@ namespace Tests.AplibTests
         
         // cached the next-nodes so we don't keep calculating them
         Dictionary<NavNode2D, List<NavNode2D>> _nodeMap = new();
+        
+        Dictionary<NavNode2D, Platform2D> _platformMap = new();
 
         public List<NavNode2D> Next(NavNode2D node)
         {
@@ -311,6 +313,16 @@ namespace Tests.AplibTests
         public float Sqdist(NavNode2D n1, NavNode2D n2)
         {
             return n1.DistSq(n2);
+        }
+
+        public void AddNodeToPlatform(NavNode2D node, Platform2D platform)
+        {   platform.Nodes.Add(node);
+            _platformMap.Add(node, platform);
+        }
+
+        public Platform2D GetPlatform(NavNode2D node)
+        {
+            return _platformMap[node];
         }
         
         /// <summary>
@@ -403,7 +415,7 @@ namespace Tests.AplibTests
                             // leftNeighbour won't be null either, so we link it to the current node
                             leftNeighbour.LinkRight(nd);
                         }
-                        currentPlatform.Nodes.Add(nd);
+                        navgraph.AddNodeToPlatform(nd,currentPlatform);
                         //DebugDraw2DSquare(cell_, Color.blue, 1, float.PositiveInfinity);
                         leftNeighbour = nd;
                     }
