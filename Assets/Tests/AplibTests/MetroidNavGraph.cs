@@ -1,5 +1,6 @@
 // Provides nav-graph specific for Metroidvania
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -9,8 +10,22 @@ namespace Tests.AplibTests
     public class NavNode2D
     {
         public Vector2 Position;
+        
+        /// <summary>
+        /// The left neighbour of this node.
+        /// </summary>
         public NavNode2D Left;
+        
+        /// <summary>
+        /// The right neighbour of this node.
+        /// </summary>
         public NavNode2D Right;
+        
+        /// <summary>
+        /// Nodes that can be reached from this node by jumping. Note that jumping is directional.
+        /// If we can jump from n1 to n2, it does not necessarily mean that we can also jump from
+        /// nw to n1.
+        /// </summary>
         public List<NavNode2D> Jumps;
 
         public NavNode2D(Vector2 position)
@@ -21,10 +36,22 @@ namespace Tests.AplibTests
         /// <summary>
         /// Link nodeB as the right-neighbour of this node.
         /// </summary>
-        public void Link(NavNode2D nodeB)
+        public void LinkRight(NavNode2D nodeB)
         {
             this.Right = nodeB;
             nodeB.Left = this;
+        }
+
+        /// <summary>
+        /// Add a jump-link from this node to nodeB. Note that this does NOT add
+        /// a jumpink from nodeB back to this node. Jumps are not always bi-directional.
+        /// </summary>
+        public void LinkJump(NavNode2D nodeB)
+        {
+            if (Jumps == null)
+                Jumps = new List<NavNode2D>();
+            if (! Jumps.Contains(nodeB))
+                Jumps.Add(nodeB);
         }
 
         public float DistSq(Vector3 p)
@@ -56,6 +83,102 @@ namespace Tests.AplibTests
             this.Y = y;
         }
 
+        public NavNode2D LeftEnd()
+        {
+            return Nodes[0];
+        }
+
+        public NavNode2D RightEnd()
+        {
+            return Nodes[Nodes.Count - 1];
+        }
+
+        /// <summary>
+        /// Link platform P2 to this platform through jumps. P2 is on the left
+        /// of this platform.
+        /// </summary>
+        public void LinkLeft(Platform2D P2)
+        {
+            NavNode2D left = LeftEnd();
+            NavNode2D p2Right = P2.RightEnd();
+            foreach (var nd in P2.Nodes)
+            {
+                // jump-link those nodes in P2, from where we can jump to the left corner of this platform
+                if (JumpCalc.CanBeJumped(nd, left))
+                {
+                    nd.LinkJump(left);
+                }
+            }
+
+            foreach (var nd in Nodes)
+            {
+                //Debug.Log(("nd " + nd.Position + " --> ") + p2Right.Position);
+                // jump-link those nodes in this platform, from where we can jump to the righ corner of P2
+                if (JumpCalc.CanBeJumped(nd, p2Right))
+                {
+                    //Debug.Log(" can jump");
+                    nd.LinkJump(p2Right);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Check if P is above this platform, and overlaps this platform.
+        /// </summary>
+        public bool OverlapedBy(Platform2D P)
+        {
+            NavNode2D pL = P.LeftEnd();
+            NavNode2D pR = P.RightEnd();
+            NavNode2D L = P.LeftEnd();
+            NavNode2D R = P.RightEnd();
+            return L.Position.y + 1 < pL.Position.y &&
+                     ((L.Position.x < pL.Position.x && pL.Position.x <= R.Position.x)
+                      || (L.Position.x <= pR.Position.x && pR.Position.x < R.Position.x));
+        }
+
+        /// <summary>
+        /// Link this platform to an overlaping platform above it. 
+        /// </summary>
+        /// <param name="P2"></param>
+        public void linkOverlapAbove(Platform2D P2)
+        {
+            NavNode2D p2L = P2.LeftEnd();
+            NavNode2D p2R = P2.RightEnd();
+            if (LeftEnd().Position.x < p2L.Position.x)
+            {
+                // case: the left-end of P2 is above this platform
+                //
+                //        *==========
+                //
+                //   *============
+                //
+                foreach (var nd in Nodes)
+                {
+                    if (nd.Position.x >= p2L.Position.x) break;
+                    if (JumpCalc.CanBeJumped(nd, p2L))
+                    {
+                        nd.LinkJump(p2L);
+                    }
+                }
+            }
+
+            if (RightEnd().Position.x > p2R.Position.x)
+            {
+                // acse: the right end of P is above this playform
+                //      =====*
+                //
+                //      ==========*
+                foreach (var nd in Nodes)
+                {
+                    if (nd.Position.x <= p2R.Position.x) continue ;
+                    if (JumpCalc.CanBeJumped(nd,p2R))
+                    {
+                        nd.LinkJump(p2R);
+                    }
+                }
+            }
+        }
+
         public void DebugDraw()
         {
             foreach (NavNode2D nd in Nodes)
@@ -66,7 +189,79 @@ namespace Tests.AplibTests
                 {
                     Debug.DrawLine(nd.Position, nd.Right.Position, Color.green, float.PositiveInfinity);
                 }
+                if (nd.Jumps != null)
+                {
+                    foreach (var n2 in nd.Jumps)
+                    {
+                        if (n2.Position.y < nd.Position.y)
+                        {
+                            Debug.DrawLine(new Vector3(nd.Position.x, nd.Position.y - 0.15f, 0), 
+                                new Vector3(n2.Position.x, n2.Position.y - 0.15f, 0), 
+                                Color.blue, float.PositiveInfinity);
+                        }
+                        else if (n2.Position.y > nd.Position.y)
+                        {
+                            Debug.DrawLine(new Vector3(nd.Position.x, nd.Position.y + 0.15f, 0), 
+                                new Vector3(n2.Position.x, n2.Position.y + 0.15f, 0), 
+                                Color.red, float.PositiveInfinity);
+                        }
+                        else
+                        {
+                            Debug.DrawLine(nd.Position, n2.Position, Color.yellow, float.PositiveInfinity);
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    /// <summary>
+    /// Contains function to calculate if we can jump between two points. This is done
+    /// through an approximation of the actual game physics.
+    ///
+    /// <para>
+    /// For now, only jump for Knight is calculated. Jump height for the Knight
+    /// is 2.53. Jump distance (landing in same elevation) is 4.25
+    /// </para>
+    /// </summary>
+    public class JumpCalc
+    {
+        /// <summary>
+        /// A function that approximate the jump trajectory, given in as a function y = f(x).
+        /// Knight is assumed.
+        /// The jump starts at (0,0), jumping to the right. Max. jump height is assumed to be
+        /// 2.53, and jump distance is 4.25 (the curve intersects with (4.25,0).
+        /// </summary>
+        public static float ApproximatedJumpTrajectory(float x)
+        {
+            // jump height and distance (for KNIGHT)
+            float jumpHeight = 2.53f;
+            //float halfJumpDistance = 2.125f;
+            float halfJumpDistance = 2.5f;
+            return (2 * jumpHeight / halfJumpDistance) * x 
+                   - (jumpHeight / (halfJumpDistance * halfJumpDistance))*x*x ;
+            
+        }
+
+        /// <summary>
+        /// Calculate if we can jump from (x0,y0) to (x1,y1) using the jump formula given by
+        /// the function approximatedJumpTrajectory.
+        /// </summary>
+        public static bool CanBeJumped(float x0, float y0, float x1, float y1)
+        {
+            // apply offset/translation so that we calculate the jump from (0,0), jumping to the right
+            x1 = Math.Abs(x0 - x1);
+            y1 = y1 - y0;
+            // now calculated if we can jump to y1. Give some save epsilon too
+            float epsilon = 0.15f;
+            float delta = ApproximatedJumpTrajectory(x1) - y1 ;
+            //Debug.Log(">>> x1=" + x1 + ", y1=" + y1 + ", delta=" + delta);
+            return delta >= epsilon ;
+        }
+
+        public static bool CanBeJumped(NavNode2D n1, NavNode2D n2)
+        {
+            return CanBeJumped(n1.Position.x, n1.Position.y, n2.Position.x, n2.Position.y);
         }
     }
 
@@ -206,7 +401,7 @@ namespace Tests.AplibTests
                         else
                         {
                             // leftNeighbour won't be null either, so we link it to the current node
-                            leftNeighbour.Link(nd);
+                            leftNeighbour.LinkRight(nd);
                         }
                         currentPlatform.Nodes.Add(nd);
                         //DebugDraw2DSquare(cell_, Color.blue, 1, float.PositiveInfinity);
@@ -219,6 +414,32 @@ namespace Tests.AplibTests
                     }
                 }
             }
+            
+            // link the jumps across platforms
+            int K = navgraph.Platforms.Count;
+            for (int i = 0; i < K; i++)
+            {
+                Platform2D P1 = navgraph.Platforms[i];
+                for (int k = i + 1; k < K; k++)
+                {
+                    Platform2D P2 = navgraph.Platforms[k];
+                    // by the way the platforms are ordered either:
+                    //   (1) P2 is at the same elevation with P1, but position on the righ
+                    //   (2) of P2 is above P1 (could be left, right of P1, or overlaps above P1)
+
+                    if (P1.LeftEnd().Position.x > P2.RightEnd().Position.x)
+                    {   // P2 is on the left of P1
+                        P1.LinkLeft(P2);
+                    }
+                    if (P1.RightEnd().Position.x < P2.LeftEnd().Position.x)
+                    {   // P1 is on the left of P2
+                        P2.LinkLeft(P1);
+                    }
+                    if (P1.OverlapedBy(P2)) 
+                        P1.linkOverlapAbove(P2);
+                }
+            }
+            
             return navgraph;
         }
     }

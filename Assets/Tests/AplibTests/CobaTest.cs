@@ -97,6 +97,7 @@ namespace Tests.AplibTests
                 Bounds bounds = playerCollider.bounds;
                 // the player's feet position
                 Vector3 p = new(bounds.center.x, bounds.min.y, 0);
+                //Debug.Log("=== " + p);
                 float d = p.x - destination.x;
                 float dsq = d * d;
                 if (dsq < epsilon)
@@ -119,12 +120,17 @@ namespace Tests.AplibTests
             return tactic ;
         }
         
-
-        [SetUp]
-        public void SetUp()
+        //[SetUp]
+        //  public void SetUp()
+        // USE Unity Setup due to loadscene is async!
+        [UnitySetUp]
+        public IEnumerator SetUp() // notice that setup is now a bloody enumerator
         {
-            Debug.Log("Starting test MovementTest");
-            SceneManager.LoadScene("SimpleTestScene");
+            Debug.Log("Starting test...");
+            // SceneManager.LoadScene("SimpleTestScene");
+            // SceneManager.LoadScene("WallJumpLeft");
+            // Async load! Wait till the scene is loaded!
+            yield return SceneManager.LoadSceneAsync("SimpleTestScene");
             
             // Reset the input generator here! It has a static state, which is kept by Unity
             // between test-runs (even after this test class closes). This is Unity bad quirk :(
@@ -139,13 +145,13 @@ namespace Tests.AplibTests
         [UnityTest]
         public IEnumerator Test0()
         {
+            yield return null ; // wait one frame ... for the load scene...
             GameObject ground = GameObject.Find("Ground");
             MetroidNavGraph navgraph = MetroidNavGraph.ConstructMetroidNavGraph(ground);
-            navgraph.DebugDraw();
             
             // Arrange
             InputGenerator inputGenerator = InputGenerator.instance;
-            //inputGenerator.EnableDebugPrints();
+            inputGenerator.EnableDebugPrints();
             
             MetroidtBeliefSet beliefSet = new();
 
@@ -163,13 +169,14 @@ namespace Tests.AplibTests
             PrimitiveTactic<MetroidtBeliefSet> baseNavigateTac = NavigateTo(inputGenerator, destination, navgraph, 0.8f);
             // and one to stop moving
             PrimitiveTactic<MetroidtBeliefSet> stopMoveTac = new(MetroidBDILib.StopMovement(inputGenerator), hasReachedTarget);
-                
+            
             FirstOfTactic<MetroidtBeliefSet> navigateTac = new(
-                stopMoveTac, 
+                //stopMoveTac, 
                 //baseNavigateTac
                 Jump(inputGenerator,destination,0.1f)
                 );
-
+            
+            
             // Create a desire for the agent to reach the target position.
             Goal<MetroidtBeliefSet> reachTargetGoal = new(
                 navigateTac,
@@ -184,8 +191,6 @@ namespace Tests.AplibTests
 
             // Act
             yield return testRunner.Test();
-            
-            //yield return new WaitForSeconds(20.0f);
         }
 
     }

@@ -105,11 +105,11 @@ EditorBuildSettings:
     path: Assets/Tests/IanExperiment/Difficulty2/softlockable.unity
     guid: ab6844872bb922542a4393fc9b421b77
   - enabled: 1
-    path: Assets/Tests/IanExperiment/Difficulty2/staircase.unity
-    guid: 62809b7c8cb0db14e8e9edbbf4e0df51
-  - enabled: 1
     path: Assets/Tests/IanExperiment/Difficulty2/up.unity
     guid: 6e82d7eacd4d7be4ea21e93ba7caed23
+  - enabled: 1
+    path: Assets/Tests/IanExperiment/Difficulty2/staircase.unity
+    guid: 62809b7c8cb0db14e8e9edbbf4e0df51
   - enabled: 1
     path: Assets/Tests/IanExperiment/Difficulty4/jumpman.unity
     guid: f42e5823fa410644c98c1e1426a04f60
@@ -137,6 +137,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Tests/IanExperiment/Difficulty4/gauntlet.unity
     guid: 7a471ce9cba1a7d47bc4305f5756f711
+  - enabled: 1
+    path: Assets/Tests/TestScenes/Ian24_stripped.unity
+    guid: 540224c6f29fc458a9dacb8182e586d5
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 189c569713a33b1489299ccee6e81330, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

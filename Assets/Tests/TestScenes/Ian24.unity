@@ -11963,6 +11963,10 @@ PrefabInstance:
       value: 11
       objectReference: {fileID: 0}
     - target: {fileID: 1445606499265201717, guid: 5472b7d08af89be49acf49789da498a2, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1445606499265201717, guid: 5472b7d08af89be49acf49789da498a2, type: 3}
       propertyPath: DecisionPeriod
       value: 2
       objectReference: {fileID: 0}
@@ -11997,6 +12001,10 @@ PrefabInstance:
     - target: {fileID: 3378169707068177298, guid: 5472b7d08af89be49acf49789da498a2, type: 3}
       propertyPath: m_Model
       value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 3378169707068177298, guid: 5472b7d08af89be49acf49789da498a2, type: 3}
+      propertyPath: m_Enabled
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3378169707068177298, guid: 5472b7d08af89be49acf49789da498a2, type: 3}
       propertyPath: m_BehaviorName
